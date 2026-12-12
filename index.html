@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Встречаем Новый год — 31 декабря 2026</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #1E0609;
+      --bg-crimson: #380A10;
+      --bg-card: rgba(26, 6, 9, 0.72);
+      --gold: #DFBE7B;
+      --gold-bright: #F6E0AD;
+      --gold-dim: rgba(223, 190, 123, 0.28);
+      --cream: #F7F1E7;
+      --cream-muted: rgba(247, 241, 231, 0.72);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Manrope', -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: radial-gradient(circle at 50% 15%, #4A0E16 0%, #24060A 55%, #130305 100%);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: rgba(20, 4, 7, 0.75);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--gold-dim);
+    }
+
+    .topbar-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .guest-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(223, 190, 123, 0.1);
+      border: 1px solid var(--gold-dim);
+      font-size: 12px;
+      color: var(--gold-bright);
+    }
+
+    .guest-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6EE7B7;
+      box-shadow: 0 0 8px #6EE7B7;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 16px 24px;
+    }
+
+    .tab-pane {
+      display: none;
+      animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab-pane.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-header {
+      text-align: center;
+      margin-top: 4px;
+      margin-bottom: 14px;
+    }
+
+    .hero-date {
+      font-size: 12px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .title-art-wrap {
+      position: relative;
+      max-width: 390px;
+      margin: 0 auto 6px;
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.55));
+    }
+
+    .title-art-wrap canvas, .title-art-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(19px, 4.5vw, 24px);
+      color: var(--cream-muted);
+    }
+
+    .house-stage {
+      position: relative;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 60%, rgba(223, 190, 123, 0.14), rgba(14, 3, 5, 0.85));
+      border: 1px solid var(--gold-dim);
+      padding: 18px 12px 14px;
+      margin: 16px 0;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .house-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    .house-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+      transform-origin: 28% 58%;
+    }
+
+    .house-layer.festive { opacity: 0; }
+    .house-stage.lit .house-layer.festive { opacity: 1; }
+    .house-stage.zoomed .house-layer { transform: scale(1.65); }
+
+    .house-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 4, 6, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-bright);
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .house-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 0 4px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: 1px solid transparent;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #E8C987 0%, #C59B4B 100%);
+      color: #1D0608;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--gold-dim);
+      color: var(--cream);
+    }
+
+    .btn-outline:hover { background: rgba(223, 190, 123, 0.12); }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 440px) {
+      .hero-actions { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-dim);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 24px;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .cd-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(223, 190, 123, 0.18);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .cd-num {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+
+    .cd-label {
+      font-size: 11px;
+      color: var(--cream-muted);
+      margin-top: 2px;
+    }
+
+    .tree-wrapper {
+      position: relative;
+      width: 100%;
+      height: 64vh;
+      min-height: 430px;
+      max-height: 600px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--gold-dim);
+      background: radial-gradient(circle at 50% 40%, #2D0B11 0%, #120406 75%, #090203 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+
+    #tree-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .tree-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .hud-badge {
+      background: rgba(15, 4, 6, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--gold-dim);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--cream);
+      pointer-events: auto;
+    }
+
+    .tree-hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .tree-hud-bottom > * { pointer-events: auto; }
+
+    .ornament-tooltip {
+      background: rgba(15, 4, 6, 0.88);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.25s;
+    }
+
+    .ornament-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .decorator-drawer {
+      display: none;
+      background: rgba(22, 5, 8, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 16px;
+      width: 100%;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .decorator-drawer.open { display: block; }
+
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .shape-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 9px 4px;
+      color: var(--cream);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .shape-btn.selected {
+      background: rgba(223, 190, 123, 0.2);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .color-swatch.selected {
+      border-color: #FFF;
+      transform: scale(1.15);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--gold-dim);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--gold-bright); }
+
+    .ticket {
+      position: relative;
+      background: linear-gradient(145deg, #2D090E 0%, #190407 100%);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 14px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed var(--gold-dim);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-list li {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(223, 190, 123, 0.14);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: calc(100% - 24px);
+      max-width: 520px;
+      background: rgba(18, 4, 6, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--gold-dim);
+      border-radius: 20px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--cream-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .nav-btn.active {
+      background: rgba(223, 190, 123, 0.16);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<header class="topbar">
+  <span class="topbar-eyebrow" id="secret-admin-trigger">СЕМЕЙНЫЙ НОВОГОДНИЙ ВЕЧЕР</span>
+  <div class="guest-pill">
+    <span class="guest-dot"></span>
+    <span>Гостей: <strong id="guest-counter">4</strong></span>
+  </div>
+</header>
+
+<main class="container">
+
+  <section id="tab-home" class="tab-pane active">
+    <div class="hero-header">
+      <div class="hero-date">31 декабря 2026 • Строгановка</div>
+      <div class="title-art-wrap" id="title-container">
+        <img id="raw-title-img" src="title-red.jpg" alt="Новый год" style="display:none;" />
+      </div>
+      <p class="hero-subtitle">Встречаем Новый год в кругу самых близких</p>
+    </div>
+
+    <div class="house-stage" id="house-stage">
+      <div class="house-viewport" id="house-viewport" title="Нажмите, чтобы зажечь огни и заглянуть внутрь">
+        <img id="img-house-simple" class="house-layer simple" src="house-simple.jpg" alt="Семейный дом" />
+        <img id="img-house-festive" class="house-layer festive" src="house-festive.jpg" alt="Праздничный дом" />
+        <div class="house-hint" id="house-hint">Нажмите на дом, чтобы зажечь гирлянды</div>
+      </div>
+
+      <div class="house-controls">
+        <button class="btn btn-outline" style="padding:9px 14px; font-size:12px;" id="toggle-lights-btn">Зажечь огни</button>
+        <button class="btn btn-outline" style="padding:9px 14px; font-size:12px;" id="zoom-door-btn">Подойти к двери</button>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="switchTab('rsvp')">Получить приглашение</button>
+      <button class="btn btn-outline" onclick="switchTab('tree')">Нарядить 3D-ёлку</button>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold);">До боя курантов</span>
+        <span style="font-size:12px; color:var(--cream-muted);">31.12.2026</span>
+      </div>
+      <div class="countdown-grid">
+        <div class="cd-box"><div class="cd-num" id="cd-days">00</div><div class="cd-label">дней</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-hours">00</div><div class="cd-label">часов</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-mins">00</div><div class="cd-label">минут</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-secs">00</div><div class="cd-label">секунд</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-tree" class="tab-pane">
+    <div style="margin-bottom:12px;">
+      <h2 class="card-title">Семейная 3D-ёлка</h2>
+      <p style="font-size:13px; color:var(--cream-muted);">Вращайте ёлку пальцем. Нажмите на любую ветку, чтобы повесить игрушку со своим именем — её увидят все гости.</p>
+    </div>
+
+    <div class="tree-wrapper">
+      <canvas id="tree-canvas"></canvas>
+
+      <div class="tree-hud-top">
+        <div class="hud-badge">Ваших игрушек: <strong id="my-ornaments-count">0</strong> / 3</div>
+        <button class="hud-badge" style="cursor:pointer;" onclick="resetTreeCamera()">Сбросить вид</button>
+      </div>
+
+      <div class="tree-hud-bottom">
+        <div class="ornament-tooltip" id="ornament-tooltip">Шар</div>
+
+        <button class="btn btn-primary" id="start-decorate-btn" onclick="openDecoratorHint()">
+          Добавить игрушку на ветку
+        </button>
+
+        <div class="decorator-drawer" id="decorator-drawer">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-family:var(--font-serif); font-size:19px; color:var(--gold-bright);">Выберите украшение</strong>
+            <button onclick="closeDecorator()" style="background:none; border:none; color:var(--cream-muted); font-size:18px; cursor:pointer;">✕</button>
+          </div>
+
+          <div class="shape-grid" id="shape-grid">
+            <button class="shape-btn selected" data-shape="sphere">Стеклянный шар</button>
+            <button class="shape-btn" data-shape="snowflake">Снежинка</button>
+            <button class="shape-btn" data-shape="icicle">Сосулька</button>
+            <button class="shape-btn" data-shape="star">Звезда</button>
+          </div>
+
+          <div class="color-row" id="color-row">
+            <div class="color-swatch selected" data-color="#B91C1C" style="background:#B91C1C;" title="Рубиновый"></div>
+            <div class="color-swatch" data-color="#D4AF37" style="background:#D4AF37;" title="Шампань-золото"></div>
+            <div class="color-swatch" data-color="#E2E8F0" style="background:#E2E8F0;" title="Хрустальное серебро"></div>
+            <div class="color-swatch" data-color="#0F5132" style="background:#0F5132;" title="Изумрудный"></div>
+            <div class="color-swatch" data-color="#1E3A8A" style="background:#1E3A8A;" title="Сапфировый"></div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <input type="text" id="ornament-author" placeholder="Ваше имя (будет видно при нажатии на игрушку)" maxlength="24" />
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="confirmPlaceOrnament()">Повесить на эту ветку</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-info" class="tab-pane">
+    <div class="card">
+      <h2 class="card-title">Место встречи</h2>
+      <p style="font-size:14px; color:var(--cream); line-height:1.5;">
+        Село Строгановка, улица Калга-Султан, 6<br/>
+        <span style="color:var(--cream-muted);">Симферопольский район • 31 декабря 2026</span>
+      </p>
+      <a class="btn btn-outline" style="margin-top:12px; width:100%;" target="_blank" rel="noopener"
+         href="https://yandex.ru/maps/?text=село%20Строгановка,%20улица%20Калга-Султан,%206,%20Симферопольский%20район">
+        Открыть точку на карте
+      </a>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Программа вечера</h2>
+      <p style="font-size:13px; color:var(--gold); margin-bottom:10px;">
+        Подробное расписание с сюрпризами появится здесь за 2–3 дня до 31 декабря.
+      </p>
+      <ul class="info-list">
+        <li><strong>Сбор семьи и тёплый приём</strong> — встречаемся в доме, зажигаем огни и оставляем пожелания.</li>
+        <li><strong>Семейный ужин и тосты</strong> — подводим итоги года за общим столом.</li>
+        <li><strong>Интерактив и мини-игры</strong> — праздничные конкурсы и загадки для всех гостей.</li>
+        <li><strong>Бой курантов</strong> — встречаем Новый год вместе.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Правила тёплого вечера</h2>
+      <ul class="info-list">
+        <li>Приходить с праздничным настроением и готовностью участвовать в семейных интерактивах.</li>
+        <li>Зарегистрироваться на сайте заранее, чтобы мы подготовили место и именной билет.</li>
+        <li>Обязательно повесить свою игрушку во вкладке «3D-Ёлка».</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tab-rsvp" class="tab-pane">
+    <div class="card">
+      <h2 class="card-title">Регистрация гостя</h2>
+      <p style="font-size:13px; color:var(--cream-muted); margin-bottom:14px;">
+        Заполните короткую анкету, чтобы получить персональный пригласительный билет на 31 декабря 2026.
+      </p>
+
+      <form id="rsvp-form" onsubmit="submitRsvp(event)">
+        <div class="field">
+          <label>Имя и фамилия</label>
+          <input type="text" id="rsvp-name" required placeholder="Введите ваше имя" />
+        </div>
+
+        <div class="field">
+          <label>Сколько человек придёт с вами</label>
+          <select id="rsvp-count">
+            <option value="1">Я один / одна (1)</option>
+            <option value="2">Вдвоём (2)</option>
+            <option value="3">Семьёй (3)</option>
+            <option value="4">Семьёй (4)</option>
+            <option value="5">Большой компанией (5+)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Пожелание или участие в «Тайном Санте»</label>
+          <input type="text" id="rsvp-note" placeholder="Участвую в Тайном Санте / буду к вечеру" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Оформить приглашение</button>
+      </form>
+
+      <div id="guest-ticket-box" style="display:none;">
+        <div class="ticket">
+          <div class="ticket-header">
+            <div>
+              <div style="font-size:10px; letter-spacing:0.2em; color:var(--gold);">ПРИГЛАСИТЕЛЬНЫЙ БИЛЕТ</div>
+              <div style="font-family:var(--font-serif); font-size:22px; color:var(--gold-bright);" id="ticket-name">—</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--cream-muted);">31.12.2026</div>
+              <div style="font-size:12px; color:var(--gold);" id="ticket-guests">1 чел.</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--cream-muted); line-height:1.5;">
+            Адрес: с. Строгановка, ул. Калга-Султан, 6<br/>
+            Статус: <span style="color:#6EE7B7;">Подтверждено • Ждём вас!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="admin-panel" style="display:none; border-color:#6EE7B7;">
+      <h3 class="card-title" style="color:#6EE7B7;">Список зарегистрированных (Админ)</h3>
+      <p style="font-size:12px; color:var(--cream-muted); margin-bottom:10px;">
+        Видно только вам. Данные подтягиваются из Google Таблицы и локального кэша.
+      </p>
+      <ul class="info-list" id="admin-guest-list"></ul>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg>
+    <span>Дом</span>
+  </button>
+  <button class="nav-btn" data-tab="tree" onclick="switchTab('tree')">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 2L5 11h4l-3 6h5v5h2v-5h5l-3-6h4L12 2z"/></svg>
+    <span>3D-Ёлка</span>
+  </button>
+  <button class="nav-btn" data-tab="info" onclick="switchTab('info')">
+    <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+    <span>О вечере</span>
+  </button>
+  <button class="nav-btn" data-tab="rsvp" onclick="switchTab('rsvp')">
+    <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
+    <span>Билет</span>
+  </button>
+</nav>
+
+<script>
+  const GOOGLE_SCRIPT_URL = "";
+
+  function removeWhiteBackground(imgElement, targetContainer, isOverlay = false) {
+    const process = () => {
+      const w = imgElement.naturalWidth || 800;
+      const h = imgElement.naturalHeight || 500;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(imgElement, 0, 0);
+
+      try {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const isBg = (idx) => {
+          const p = idx * 4;
+          const r = d[p], g = d[p + 1], b = d[p + 2];
+          const minC = Math.min(r, g, b);
+          const maxC = Math.max(r, g, b);
+          return minC > 195 && (maxC - minC) < 28;
+        };
+
+        const push = (x, y) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          const idx = y * w + x;
+          if (!visited[idx] && isBg(idx)) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+        for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const x = idx % w;
+          const y = (idx / w) | 0;
+          push(x + 1, y);
+          push(x - 1, y);
+          push(x, y + 1);
+          push(x, y - 1);
+        }
+
+        for (let i = 0; i < w * h; i++) {
+          const p = i * 4;
+          if (visited[i]) {
+            d[p + 3] = 0;
+          } else {
+            const x = i % w;
+            const y = (i / w) | 0;
+            let nearBg = false;
+            if (x > 0 && visited[i - 1]) nearBg = true;
+            else if (x < w - 1 && visited[i + 1]) nearBg = true;
+            else if (y > 0 && visited[i - w]) nearBg = true;
+            else if (y < h - 1 && visited[i + w]) nearBg = true;
+
+            if (nearBg) {
+              const lum = (d[p] + d[p + 1] + d[p + 2]) / 3;
+              if (lum > 180) d[p + 3] = Math.max(0, 255 - (lum - 180) * 3.4);
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        imgElement.src = canvas.toDataURL('image/png');
+      } catch (e) {
+        imgElement.style.borderRadius = '18px';
+      }
+
+      imgElement.style.display = 'block';
+      if (targetContainer && !isOverlay) {
+        targetContainer.appendChild(imgElement);
+      }
+    };
+
+    if (imgElement.complete && imgElement.naturalWidth > 0) process();
+    else imgElement.onload = process;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    removeWhiteBackground(document.getElementById('raw-title-img'), document.getElementById('title-container'));
+    removeWhiteBackground(document.getElementById('img-house-simple'), null, true);
+    removeWhiteBackground(document.getElementById('img-house-festive'), null, true);
+    initSnow();
+    initCountdown();
+    loadSharedData();
+  });
+
+  let treeInitialized = false;
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add('active');
+
+    if (tabName === 'tree' && !treeInitialized) {
+      treeInitialized = true;
+      setTimeout(initRealistic3DTree, 60);
+    }
+  }
+
+  const houseStage = document.getElementById('house-stage');
+  const houseHint = document.getElementById('house-hint');
+  let lightsOn = false;
+  let doorZoomed = false;
+
+  document.getElementById('toggle-lights-btn').addEventListener('click', () => {
+    lightsOn = !lightsOn;
+    houseStage.classList.toggle('lit', lightsOn);
+    document.getElementById('toggle-lights-btn').textContent = lightsOn ? 'Приглушить огни' : 'Зажечь огни';
+    houseHint.textContent = lightsOn ? 'Нажмите на дверь, чтобы войти' : 'Нажмите на дом, чтобы зажечь гирлянды';
+  });
+
+  document.getElementById('zoom-door-btn').addEventListener('click', () => {
+    lightsOn = true;
+    doorZoomed = !doorZoomed;
+    houseStage.classList.add('lit');
+    houseStage.classList.toggle('zoomed', doorZoomed);
+    document.getElementById('zoom-door-btn').textContent = doorZoomed ? 'Отойти назад' : 'Подойти к двери';
+  });
+
+  document.getElementById('house-viewport').addEventListener('click', () => {
+    if (!lightsOn) {
+      lightsOn = true;
+      houseStage.classList.add('lit');
+      document.getElementById('toggle-lights-btn').textContent = 'Приглушить огни';
+      houseHint.textContent = 'Нажмите ещё раз, чтобы открыть приглашение';
+    } else {
+      houseStage.classList.add('zoomed');
+      setTimeout(() => {
+        switchTab('rsvp');
+        houseStage.classList.remove('zoomed');
+      }, 750);
+    }
+  });
+
+  function initCountdown() {
+    const target = new Date('2026-12-31T23:59:59').getTime();
+    const tick = () => {
+      const diff = Math.max(0, target - Date.now());
+      document.getElementById('cd-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  let scene, camera, renderer, controls, treeGroup, ornamentsGroup;
+  let raycaster, mouse;
+  let pendingPoint = null;
+  let selectedShape = 'sphere';
+  let selectedColor = '#B91C1C';
+  let isPlacingMode = false;
+  let sharedOrnaments = [];
+
+  document.querySelectorAll('.shape-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedShape = btn.dataset.shape;
+    });
+  });
+
+  document.querySelectorAll('.color-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+      selectedColor = sw.dataset.color;
+    });
+  });
+
+  function initRealistic3DTree() {
+    const canvas = document.getElementById('tree-canvas');
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x120406, 0.055);
+
+    camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    camera.position.set(0, 2.6, 6.8);
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 2.2, 0);
+    controls.minDistance = 2.2;
+    controls.maxDistance = 9.5;
+    controls.maxPolarAngle = Math.PI * 0.54;
+
+    const ambient = new THREE.AmbientLight(0xffe8d6, 0.45);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    rimLight.position.set(-5, 5, -4);
+    scene.add(rimLight);
+
+    const snowGeo = new THREE.CylinderGeometry(2.6, 3.0, 0.25, 48);
+    const snowMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f1ea,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const snowBase = new THREE.Mesh(snowGeo, snowMat);
+    snowBase.position.y = -0.1;
+    snowBase.receiveShadow = true;
+    scene.add(snowBase);
+
+    treeGroup = new THREE.Group();
+    ornamentsGroup = new THREE.Group();
+    scene.add(treeGroup);
+    scene.add(ornamentsGroup);
+
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.2, 16);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: 0.9 });
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.y = 0.5;
+    treeGroup.add(trunk);
+
+    const tiers = 11;
+    const needleMatDark = new THREE.MeshStandardMaterial({
+      color: 0x0d2b1d,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const needleMatLight = new THREE.MeshStandardMaterial({
+      color: 0x17422d,
+      roughness: 0.65,
+      metalness: 0.1
+    });
+
+    for (let t = 0; t < tiers; t++) {
+      const progress = t / (tiers - 1);
+      const y = 0.75 + progress * 3.55;
+      const tierRadius = 1.65 * (1 - progress * 0.86);
+      const branchesCount = Math.max(7, Math.round(18 * (1 - progress * 0.55)));
+
+      for (let b = 0; b < branchesCount; b++) {
+        const angle = (b / branchesCount) * Math.PI * 2 + t * 0.45;
+        const branchLen = tierRadius * (0.88 + Math.random() * 0.22);
+
+        const branchGeo = new THREE.ConeGeometry(0.24 * (1 - progress * 0.45), branchLen, 7);
+        branchGeo.translate(0, branchLen * 0.5, 0);
+        branchGeo.rotateX(Math.PI * 0.58);
+
+        const branchMesh = new THREE.Mesh(branchGeo, b % 2 === 0 ? needleMatDark : needleMatLight);
+        branchMesh.position.set(0, y, 0);
+        branchMesh.rotation.y = angle;
+        branchMesh.castShadow = true;
+        branchMesh.receiveShadow = true;
+        branchMesh.userData.isBranch = true;
+        treeGroup.add(branchMesh);
+      }
+    }
+
+    const bulbGeo = new THREE.SphereGeometry(0.032, 8, 8);
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffdf91 });
+    const bulbsTotal = 95;
+    for (let i = 0; i < bulbsTotal; i++) {
+      const p = i / bulbsTotal;
+      const angle = p * Math.PI * 11;
+      const y = 0.75 + p * 3.55;
+      const r = 1.58 * (1 - p * 0.86);
+      const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+      bulb.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      treeGroup.add(bulb);
+    }
+
+    const topStar = createOrnamentMesh('star', '#DFBE7B', 1.5);
+    topStar.position.set(0, 4.52, 0);
+    scene.add(topStar);
+
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+
+    canvas.addEventListener('pointerdown', onTreePointerDown);
+
+    renderAllOrnaments();
+
+    const animate = () => {
+      requestAnimationFrame(animate);
+      controls.update();
+      ornamentsGroup.children.forEach((o, idx) => {
+        o.rotation.y += 0.008;
+        o.position.y += Math.sin(Date.now() * 0.002 + idx) * 0.00025;
+      });
+      renderer.render(scene, camera);
+    };
+    animate();
+  }
+
+  function createOrnamentMesh(shape, colorHex, scale = 1) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(colorHex),
+      metalness: shape === 'snowflake' || shape === 'star' ? 0.85 : 0.35,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 1.0
+    });
+
+    let geo;
+    if (shape === 'icicle') {
+      geo = new THREE.ConeGeometry(0.055 * scale, 0.24 * scale, 16);
+    } else if (shape === 'star') {
+      geo = new THREE.OctahedronGeometry(0.11 * scale, 0);
+    } else if (shape === 'snowflake') {
+      geo = new THREE.IcosahedronGeometry(0.095 * scale, 0);
+    } else {
+      geo = new THREE.SphereGeometry(0.095 * scale, 24, 24);
+    }
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  function openDecoratorHint() {
+    const myCount = Number(localStorage.getItem('ny_my_ornaments') || 0);
+    if (myCount >= 3) {
+      alert('Вы уже повесили максимум — 3 игрушки на ёлку!');
+      return;
+    }
+    isPlacingMode = true;
+    const btn = document.getElementById('start-decorate-btn');
+    btn.textContent = 'Нажмите прямо на нужную ветку ёлки...';
+  }
+
+  function closeDecorator() {
+    isPlacingMode = false;
+    pendingPoint = null;
+    document.getElementById('decorator-drawer').classList.remove('open');
+    document.getElementById('start-decorate-btn').style.display = 'inline-flex';
+    document.getElementById('start-decorate-btn').textContent = 'Добавить игрушку на ветку';
+  }
+
+  function resetTreeCamera() {
+    if (!camera || !controls) return;
+    camera.position.set(0, 2.6, 6.8);
+    controls.target.set(0, 2.2, 0);
+  }
+
+  function onTreePointerDown(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+
+    const hitOrnaments = raycaster.intersectObjects(ornamentsGroup.children, true);
+    if (hitOrnaments.length > 0 && !isPlacingMode) {
+      const obj = hitOrnaments[0].object;
+      const tip = document.getElementById('ornament-tooltip');
+      tip.textContent = `Украшение от гостя: ${obj.userData.author || 'Семья'}`;
+      tip.classList.add('visible');
+      setTimeout(() => tip.classList.remove('visible'), 2800);
+      return;
+    }
+
+    if (isPlacingMode) {
+      const hits = raycaster.intersectObjects(treeGroup.children, true);
+      if (hits.length > 0) {
+        pendingPoint = hits[0].point.clone();
+        const dir = pendingPoint.clone().setY(0).normalize();
+        camera.position.copy(pendingPoint.clone().add(dir.multiplyScalar(1.9)).add(new THREE.Vector3(0, 0.35, 0)));
+        controls.target.copy(pendingPoint);
+
+        document.getElementById('start-decorate-btn').style.display = 'none';
+        document.getElementById('decorator-drawer').classList.add('open');
+        const savedName = localStorage.getItem('ny_guest_name');
+        if (savedName) document.getElementById('ornament-author').value = savedName;
+      }
+    }
+  }
+
+  function confirmPlaceOrnament() {
+    if (!pendingPoint) return;
+    const myCount = Number(localStorage.getItem('ny_my_ornaments') || 0);
+    if (myCount >= 3) return;
+
+    const author = document.getElementById('ornament-author').value.trim() || 'Гость семьи';
+    localStorage.setItem('ny_guest_name', author);
+
+    const newItem = {
+      x: Number(pendingPoint.x.toFixed(3)),
+      y: Number(pendingPoint.y.toFixed(3)),
+      z: Number(pendingPoint.z.toFixed(3)),
+      shape: selectedShape,
+      color: selectedColor,
+      author
+    };
+
+    sharedOrnaments.push(newItem);
+    localStorage.setItem('ny_ornaments', JSON.stringify(sharedOrnaments));
+    localStorage.setItem('ny_my_ornaments', String(myCount + 1));
+    document.getElementById('my-ornaments-count').textContent = String(myCount + 1);
+
+    renderAllOrnaments();
+    closeDecorator();
+    resetTreeCamera();
+    syncToGoogle('add_ornament', newItem);
+  }
+
+  function renderAllOrnaments() {
+    if (!ornamentsGroup) return;
+    while (ornamentsGroup.children.length) {
+      ornamentsGroup.remove(ornamentsGroup.children[0]);
+    }
+    sharedOrnaments.forEach(item => {
+      const mesh = createOrnamentMesh(item.shape, item.color, 1);
+      mesh.position.set(item.x, item.y, item.z);
+      mesh.userData.author = item.author;
+      ornamentsGroup.add(mesh);
+    });
+  }
+
+  let guestList = [
+    { name: 'Семья организаторов', count: 4, note: 'Ждём всех в Строгановке!' }
+  ];
+
+  function updateGuestCounter() {
+    const total = guestList.reduce((sum, g) => sum + Number(g.count || 1), 0);
+    document.getElementById('guest-counter').textContent = total;
+    const adminList = document.getElementById('admin-guest-list');
+    adminList.innerHTML = guestList.map(g =>
+      `<li><strong>${g.name}</strong> (${g.count} чел.) — <span style="color:var(--cream-muted);">${g.note || 'без комментария'}</span></li>`
+    ).join('');
+  }
+
+  function submitRsvp(e) {
+    e.preventDefault();
+    const name = document.getElementById('rsvp-name').value.trim();
+    const count = Number(document.getElementById('rsvp-count').value);
+    const note = document.getElementById('rsvp-note').value.trim();
+
+    localStorage.setItem('ny_guest_name', name);
+    const entry = { name, count, note };
+    guestList.push(entry);
+    localStorage.setItem('ny_guests', JSON.stringify(guestList));
+
+    document.getElementById('ticket-name').textContent = name;
+    document.getElementById('ticket-guests').textContent = `${count} чел.`;
+    document.getElementById('guest-ticket-box').style.display = 'block';
+
+    updateGuestCounter();
+    syncToGoogle('add_guest', entry);
+  }
+
+  async function syncToGoogle(action, payload) {
+    if (!GOOGLE_SCRIPT_URL) return;
+    try {
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action, payload })
+      });
+    } catch (e) {}
+  }
+
+  async function loadSharedData() {
+    const localOrnaments = JSON.parse(localStorage.getItem('ny_ornaments') || '[]');
+    sharedOrnaments = localOrnaments;
+    document.getElementById('my-ornaments-count').textContent = localStorage.getItem('ny_my_ornaments') || '0';
+
+    const localGuests = JSON.parse(localStorage.getItem('ny_guests') || 'null');
+    if (localGuests) guestList = localGuests;
+    updateGuestCounter();
+
+    if (!GOOGLE_SCRIPT_URL) return;
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL);
+      const data = await res.json();
+      if (data.guests && data.guests.length) guestList = data.guests;
+      if (data.ornaments && data.ornaments.length) sharedOrnaments = data.ornaments;
+      updateGuestCounter();
+      renderAllOrnaments();
+    } catch (e) {}
+  }
+
+  let adminClicks = 0;
+  document.getElementById('secret-admin-trigger').addEventListener('click', () => {
+    adminClicks++;
+    if (adminClicks >= 5) {
+      switchTab('rsvp');
+      document.getElementById('admin-panel').style.display = 'block';
+      adminClicks = 0;
+    }
+  });
+
+  function initSnow() {
+    const c = document.getElementById('snow-canvas');
+    const ctx = c.getContext('2d');
+    let w = c.width = window.innerWidth;
+    let h = c.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      w = c.width = window.innerWidth;
+      h = c.height = window.innerHeight;
+    });
+
+    const flakes = Array.from({ length: 48 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1 + Math.random() * 2.2,
+      s: 0.35 + Math.random() * 0.75,
+      d: Math.random() * Math.PI * 2
+    }));
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255, 248, 235, 0.45)';
+      ctx.beginPath();
+      flakes.forEach(f => {
+        f.y += f.s;
+        f.x += Math.sin(f.d += 0.01) * 0.35;
+        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      });
+      ctx.fill();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+</script>
+</body>
+</html>
