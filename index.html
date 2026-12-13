@@ -857,7 +857,7 @@
     <div class="card" id="admin-panel" style="display:none; border-color:#6EE7B7;">
       <h3 class="card-title" style="color:#6EE7B7;">Список зарегистрированных (Админ)</h3>
       <p style="font-size:12px; color:var(--cream-muted); margin-bottom:10px;">
-        Видно только вам. Данные подтягиваются из Google Таблицы и локального кэша.
+        Видно только вам. Данные берутся из Google Таблицы.
       </p>
       <ul class="info-list" id="admin-guest-list"></ul>
     </div>
@@ -885,7 +885,9 @@
 </nav>
 
 <script>
-  const GOOGLE_SCRIPT_URL = "";
+  // Вставьте сюда адрес веб-приложения Apps Script (заканчивается на /exec)
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJAwSzCbFTk9tNGsVRyt1WVAercdMKN7KHOB7n81TTwyc5tCjKUJ1uttuYfpjyEclrjg/exec";
+  const ORGANIZERS = 4; // хозяева дома, учитываются в счётчике
 
   window.addEventListener('DOMContentLoaded', () => {
     initSnow();
@@ -1236,18 +1238,22 @@
     });
   }
 
-  let guestList = [
-    { name: 'Семья организаторов', count: 4, note: 'Ждём всех в Строгановке!' }
-  ];
+  let guestList = [];
+  let remoteTotal = null;
 
   function updateGuestCounter() {
-    const total = guestList.reduce((sum, g) => sum + Number(g.count || 1), 0);
-    document.getElementById('guest-counter').textContent = total;
-    const adminList = document.getElementById('admin-guest-list');
+    const local = guestList.reduce((sum, g) => sum + Number(g.count || 1), 0);
+    document.getElementById('guest-counter').textContent = ORGANIZERS + (remoteTotal ?? local);
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    adminList.innerHTML = guestList.map(g =>
+    document.getElementById('admin-guest-list').innerHTML = guestList.map(g =>
       `<li><strong>${esc(g.name)}</strong> (${esc(g.count)} чел.) — <span style="color:var(--cream-muted);">${esc(g.note) || 'без комментария'}</span></li>`
-    ).join('');
+    ).join('') || '<li>Пока никого нет</li>';
+  }
+
+  function showTicket(name, count) {
+    document.getElementById('ticket-name').textContent = name;
+    document.getElementById('ticket-guests').textContent = `${count} чел.`;
+    document.getElementById('guest-ticket-box').style.display = 'block';
   }
 
   function submitRsvp(e) {
@@ -1256,47 +1262,61 @@
     const count = Number(document.getElementById('rsvp-count').value);
     const note = document.getElementById('rsvp-note').value.trim();
 
+    // один id на устройство: повторная отправка обновляет запись, а не дублирует
+    let id = localStorage.getItem('ny_guest_id');
+    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem('ny_guest_id', id); }
+
+    const entry = { id, name, count, note };
+    const k = guestList.findIndex(g => g.id === id);
+    if (k >= 0) guestList[k] = entry; else guestList.push(entry);
     localStorage.setItem('ny_guest_name', name);
-    const entry = { name, count, note };
-    guestList.push(entry);
+    localStorage.setItem('ny_my_ticket', JSON.stringify({ name, count }));
     localStorage.setItem('ny_guests', JSON.stringify(guestList));
 
-    document.getElementById('ticket-name').textContent = name;
-    document.getElementById('ticket-guests').textContent = `${count} чел.`;
-    document.getElementById('guest-ticket-box').style.display = 'block';
-
+    showTicket(name, count);
+    remoteTotal = null;
     updateGuestCounter();
-    syncToGoogle('add_guest', entry);
+    syncToGoogle('add_guest', entry).then(loadSharedData);
   }
 
   async function syncToGoogle(action, payload) {
     if (!GOOGLE_SCRIPT_URL) return;
     try {
-      await fetch(GOOGLE_SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action, payload })
-      });
+      // text/plain без заголовков — «простой» запрос, Apps Script принимает его без CORS-предзапроса
+      await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action, payload }) });
     } catch (e) {}
   }
 
   async function loadSharedData() {
-    const localOrnaments = JSON.parse(localStorage.getItem('ny_ornaments') || '[]');
-    sharedOrnaments = localOrnaments;
+    sharedOrnaments = JSON.parse(localStorage.getItem('ny_ornaments') || '[]');
     document.getElementById('my-ornaments-count').textContent = localStorage.getItem('ny_my_ornaments') || '0';
-
-    const localGuests = JSON.parse(localStorage.getItem('ny_guests') || 'null');
-    if (localGuests) guestList = localGuests;
+    guestList = (JSON.parse(localStorage.getItem('ny_guests') || '[]')).filter(g => g.id);
+    const t = JSON.parse(localStorage.getItem('ny_my_ticket') || 'null');
+    if (t) showTicket(t.name, t.count);
     updateGuestCounter();
 
     if (!GOOGLE_SCRIPT_URL) return;
     try {
-      const res = await fetch(GOOGLE_SCRIPT_URL);
-      const data = await res.json();
-      if (data.guests && data.guests.length) guestList = data.guests;
-      if (data.ornaments && data.ornaments.length) sharedOrnaments = data.ornaments;
+      const data = await (await fetch(GOOGLE_SCRIPT_URL)).json();
+      if (typeof data.total === 'number') remoteTotal = data.total;
+      if (Array.isArray(data.ornaments)) sharedOrnaments = data.ornaments;
       updateGuestCounter();
       renderAllOrnaments();
     } catch (e) {}
+  }
+
+  async function loadAdminList() {
+    const key = prompt('Пароль администратора:');
+    if (!key) return;
+    if (GOOGLE_SCRIPT_URL) {
+      try {
+        const data = await (await fetch(GOOGLE_SCRIPT_URL + '?key=' + encodeURIComponent(key))).json();
+        if (!data.guests) { alert('Неверный пароль'); return; }
+        guestList = data.guests;
+      } catch (e) { alert('Не удалось загрузить список'); return; }
+    }
+    document.getElementById('admin-panel').style.display = 'block';
+    updateGuestCounter();
   }
 
   let adminClicks = 0;
@@ -1304,7 +1324,7 @@
     adminClicks++;
     if (adminClicks >= 5) {
       switchTab('rsvp');
-      document.getElementById('admin-panel').style.display = 'block';
+      loadAdminList();
       adminClicks = 0;
     }
   });
